@@ -1,12 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Shared Renovate preset for wolf-infra, StudioDrave and Luc's personal repos. Use: {\"extends\": [\"github>wolf-infra/.github:renovate-config\"]}",
+  "description": "Shared Renovate preset for wolf-infra repos. Use: {\"extends\": [\"github>wolf-infra/.github:renovate-config\"]}",
   "extends": [
     "config:recommended",
     ":semanticCommits",
-    ":semanticCommitTypeAll(build)",
+    ":semanticPrefixFixDepsChoreOthers",
     ":semanticCommitScope(deps)",
-    ":timezone(America/Toronto)"
+    ":timezone(America/Toronto)",
+    "helpers:pinGitHubActionDigests"
   ],
   "labels": ["dependencies"],
   "schedule": ["before 9am on monday"],
@@ -15,13 +16,16 @@
   "vulnerabilityAlerts": {
     "enabled": true,
     "labels": ["security"],
-    "schedule": ["at any time"]
+    "schedule": ["at any time"],
+    "semanticCommitType": "fix",
+    "minimumReleaseAge": null
   },
   "packageRules": [
     {
-      "description": "Patches, pins and digests merge themselves once CI passes",
+      "description": "Patches, pins and digests merge themselves once CI passes and the release is 3 days old",
       "matchUpdateTypes": ["patch", "pin", "digest"],
-      "automerge": true
+      "automerge": true,
+      "minimumReleaseAge": "3 days"
     },
     {
       "description": "Pre-1.0 releases may break on a minor bump: never automerge them",
@@ -37,6 +41,28 @@
       "description": "One PR for all GitHub Actions updates",
       "matchManagers": ["github-actions"],
       "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Our own shared workflows stay on @main: same owner, and pinning would mean one PR per repo for every shared edit",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["wolf-infra/**", "studiodrave/**", "StudioDrave/**"],
+      "pinDigests": false
+    },
+    {
+      "description": "Go modules and the golang image are compiled into what ships: fix(deps) so release-please cuts a release",
+      "matchManagers": ["gomod"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "Go modules and the golang image are compiled into what ships: fix(deps) so release-please cuts a release",
+      "matchManagers": ["dockerfile"],
+      "matchDepNames": ["golang"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "The Go toolchain moves as one: go.mod go/toolchain lines and the golang image",
+      "matchDepNames": ["go", "golang"],
+      "groupName": "Go toolchain"
     }
   ]
 }
